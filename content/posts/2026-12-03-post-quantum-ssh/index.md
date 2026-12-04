@@ -38,9 +38,11 @@ When making a `ssh` connection, the encrypted channel is set up through a **secu
 
 Since cryptographically relevant quantum computers don't yet exist, these channels are only vulnerable in a "store and decrypt later" attack, where encrypted traffic is stored until a quantum computer is invented (or becomes available to the attacker) in the future.
 
-Using a classical-algorithm-based SSH key for authentication (e.g. RSA) today is fine - as attacking this requires a cryptographically-relevant quantum computer to be available at the time of the attack. When cryptographically relevant quantum computers arrive, these classical algorithms will be considered broken. Public keys are handed out to any client that connects to a server, and vice versa, and a private key for either can be derived with a quantum computer using a quantum algorithm like Shor's. There's no need to capture traffic ahead of time to enable this attack, but this is only plausible after Q-day, and there's no retro-active risk. At some point before Q-day, you should retire your RSA/ECDSA keys and generate new post-quantum ones when they become available. 
+Using a classical-algorithm-based SSH key for authentication (e.g. RSA) today is fine - as attacking this requires a cryptographically-relevant quantum computer to be available at the time of the attack. When cryptographically relevant quantum computers arrive (known as [Q-Day](https://en.wikipedia.org/wiki/Quantum_threat)), these classical algorithms will be considered broken. Public keys are handed out to any client that connects to a server, and vice versa, and a private key for either can be derived with a quantum computer using a quantum algorithm like [Shor's](https://en.wikipedia.org/wiki/Shor%27s_algorithm). 
 
-**What needs to change urgently  is the Key Exchange algorithm - once this is secure, even if your encrypted traffic is captured today, it will still be undecryptable after Q-day.**
+There's no need to capture traffic ahead of time to enable this attack.  However, this is attack is only plausible after Q-day, and there's no retro-active risk. At some point before Q-day, you should retire your RSA/ECDSA keys and generate new post-quantum ones when those siganture algorithms become available in OpenSSH.
+
+**What you need to change urgently is the Key Exchange algorithm - once this is secure, even if your encrypted traffic is captured today, it will still be undecryptable after Q-day.**
 
 
 ## Overall steps to start using post-quantum encryption for OpenSSH
@@ -49,7 +51,6 @@ Using a classical-algorithm-based SSH key for authentication (e.g. RSA) today is
 * Make sure your OpenSSH server is up to date (again, 8.5+)
 * Configure your SSH client to use a post-quantum key exchange algorithm
 * (optional) configure your SSH servers to prefer (or even require) post-quantum key exchange
-
 
 ### Configuring a OpenSSH Client to use post-quatum encryption
 
@@ -68,8 +69,8 @@ If you wish, for each other algorithm move them Down until the `-- Warn below he
 
 OpenSSH supports two post-quantum key exchange algorithms.  They were introduced over time and are available in different versions:
 
-* `sntrup761x25519-sha512` - in versions 8.5 and above
-* `mlkem768x25519-sha256` - in versions 9.9 and above
+* `sntrup761x25519-sha512` **(NTRU Prime)** - in versions 8.5 and above
+* `mlkem768x25519-sha256` **(ML-KEM)** - in versions 9.9 and above
 
 To configure which key exchange algorithms to use when connecting, edit your `~/.ssh/config` or system wide in `/etc/ssh/ssh_config`, adding a [`KexAlgorithms` directive](https://man.openbsd.org/ssh_config#KexAlgorithms). 
 
@@ -154,6 +155,18 @@ Once the config test passes, reload the service, e.g. if you're using systemd an
 ```
 sudo systemctl reload sshd
 ```
+
+### Verify that a ssh connection is using post-quantum key exchange
+
+You can verify that you're using post-quantum key exchanges, try connecting to a host and look for the relevant line in the output which specifies which key exchange algorithm is being used.
+
+```sh
+$ ssh -v -N <hostname> 2>&1 | grep -e "kex: algorithm: "
+debug1: kex: algorithm: sntrup761x25519-sha512@openssh.com
+<Ctrl-C>
+```
+
+In the output above, we can see we are using NTRU Prime, which is one of the post-quantum algorithms. 
 
 ## Conclusion
 

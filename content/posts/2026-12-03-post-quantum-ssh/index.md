@@ -7,9 +7,7 @@ categories:
 - Technology
 ---
 
-After the November 2026 [rumours about RSA-2048 being broken](https://piszczek.pl/blog/did-ai-break-rsa-2048?), and the advice from the [US NSA](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) and UK [NCSC](https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography) to expedite migration to post-quantum cryptography in the light of recent disclosures (mysterious), you might be asking yourself:
-
-> How do I migrate to post-quantum encryption with OpenSSH servers?
+After the November 2026 [rumours about RSA-2048 being broken](https://piszczek.pl/blog/did-ai-break-rsa-2048?), and the advice from the [US NSA](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) and UK [NCSC](https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography) to expedite migration to post-quantum cryptography in the light of recent disclosures (mysterious), you might be asking yourself: how do I migrate to post-quantum encryption with OpenSSH servers?
 
 Fortunately, the OpenSSH project has prepared for this migration years in advance, so it's relatively straightforward. 
 
@@ -24,7 +22,7 @@ Using a classical-algorithm-based SSH key for authentication (e.g. RSA) today is
 **What needs to change urgently  is the Key Exchange algorithm - once this is secure, even if your encrypted traffic is captured today, it will still be undecryptable after Q-day.**
 
 
-## Steps Required
+## Overall steps to start using post-quantum encryption for OpenSSH
 
 * Make sure your SSH client is up to date (OpenSSH 8.5 or above (`ssh -V`), or if you're using PuTTY, version 0.83+ (check the About window))
 * Make sure your OpenSSH server is up to date (again, 8.5+)
@@ -32,7 +30,7 @@ Using a classical-algorithm-based SSH key for authentication (e.g. RSA) today is
 * (optional) configure your SSH servers to prefer (or even require) post-quantum key exchange
 
 
-### Updating and configuring your OpenSSH Client
+### Configuring a OpenSSH Client to use post-quatum encryption
 
 This depends on what SSH client you like to use. 
 
@@ -55,12 +53,12 @@ OpenSSH supports two post-quantum key exchange algorithms.  They were introduced
 To configure which key exchange algorithms to use when connecting, edit your `~/.ssh/config` or system wide in `/etc/ssh/ssh_config`, adding a [`KexAlgorithms` directive](https://man.openbsd.org/ssh_config#KexAlgorithms). 
 
 
-For OpenSSH 9.9+:
+Use the following config for OpenSSH 9.9+:
 ```
 KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,diffie-hellman-group-exchange-sha256
 ```
 
-For OpenSSH 8.5 to 9.8:
+Use this config for OpenSSH 8.5 to 9.8:
 ```
 KexAlgorithms ^sntrup761x25519-sha512@openssh.com,diffie-hellman-group-exchange-sha256
 ```
@@ -74,7 +72,7 @@ KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com
 ```
 
 
-If a specific host that you need to connect to does not support a post-quantum key exchange, but you don't want to generally support classical algorithms by default, you may override that particular host (or group of hosts) with a `Host` keyword:
+If a specific host that you need to connect to does not support a post-quantum key exchange, but you don't want to support classical algorithms by default, you may override that particular host (or group of hosts) with a `Host` keyword, retaining post-quantum as default using `Host *` at the end of the configuration file:
 
 ```
 Host oldster.example.com
@@ -93,15 +91,19 @@ If you're on macOS Sonoma up to Sequoia, you should have OpenSSH 9.x as part of 
 
 ##### Linux
 
-Run `ssh -V` to check which version is currently installed on your system. What versions are available will depend on your distro.
+To use post-quatum encryption on Linux, make sure you are running an OpenSSH 8.5+, then configure it to use and prefer post quantum key exchange algorithms with the configuration above, depending on what version you have.
 
-Ubuntu versions before 20.04 do not have post-quantum key exchange support. Ubuntu 22.04 (jammy) comes with [OpenSSH 8.9](https://packages.ubuntu.com/jammy/openssh-client), Ubuntu 24.04 (noble) comes with [OpenSSH 9.6](https://packages.ubuntu.com/search?suite=noble&searchon=names&keywords=openssh), Ubuntu 26.04 (resolute) comes with [10.x](https://packages.ubuntu.com/resolute/openssh-client). 
+Run `ssh -V` to check which version is currently installed on your system to ensure it is 8.5+. What versions are available will depend on your distro.
+
+Ubuntu versions before 20.04 do not have post-quantum key exchange support in their version of OpenSSH. Ubuntu 22.04 (jammy) comes with [OpenSSH 8.9](https://packages.ubuntu.com/jammy/openssh-client), Ubuntu 24.04 (noble) comes with [OpenSSH 9.6](https://packages.ubuntu.com/search?suite=noble&searchon=names&keywords=openssh), Ubuntu 26.04 (resolute) comes with [10.x](https://packages.ubuntu.com/resolute/openssh-client). 
 
 It goes without saying, Arch Linux is on the latest version of OpenSSH (10.6 as of writing). 
 
-### (optional) Configuring your OpenSSH Servers
+Apply the ssh configuration as above. 
 
-Make sure you have updated the server to OpenSSH 8.5+ (earlier versions do not have any post-quantum key exchange algorithms). 
+### Configuring OpenSSH Servers to use post-quantum encryption
+
+To set up post quantum encryption on a server, first make sure you have updated the server to OpenSSH 8.5+ (earlier versions do not have any post-quantum key exchange algorithms). 
 
 If you want to require users connect to your servers with post-quantum key exchanges, you can add a config to `/etc/ssh/sshd_config` or, if your system includes a `Include /etc/ssh/sshd_config.d/*.conf` line, create a new file in `/etc/ssh/sshd_config.d/` to require the use of these algorithms using the [`KexAlgorithms` directive](https://man.openbsd.org/sshd_config#KexAlgorithms). If you do this, make sure your client supports the algorithms first, or you'll get locked out!
 
